@@ -1,6 +1,6 @@
 # Equilibria of the smallest enclosing ball game
 
-Yitzchak Shmalo, December 2026.
+Yitzchak Shmalo, December 2026. Zenodo: https://doi.org/10.5281/zenodo.24796753
 
 Zheng and Tan wrote the smallest ball enclosing compact convex sets K_1, ..., K_N in R^d as the value of a zero-sum
 game between a player who picks a centre and a player who picks a point and a direction in each set, and asked for
@@ -8,7 +8,7 @@ algorithms that find its equilibria. A saddle point in pure strategies need not 
 guarantee of a mixture of at most k actions is the largest circumradius of a list taking at most k points from each
 set. So d+1 actions always suffice, and a pure saddle point exists exactly when the centre is a convex combination of
 contact points in distinct sets. For 2 <= k <= d+1 the worst ratio of the k-action guarantee to the radius is
-sqrt((d+1)(k-1)/(dk)). Deciding whether k actions suffice is NP-complete for each fixed k, while an optimal mixture
+sqrt((d+1)(k-1)/(dk)), by Henk's generalization of Jung's theorem. Deciding whether k actions suffice is NP-complete for each fixed k, while an optimal mixture
 is found by convex quadratic programming, and a farthest-point iteration gives epsilon-equilibria after O(1/epsilon)
 queries.
 

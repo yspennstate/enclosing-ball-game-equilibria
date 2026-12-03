@@ -40,7 +40,7 @@ asked for algorithms that find its equilibria. A saddle point in pure strategies
 best guarantee of a mixture of at most $k$ actions is the largest circumradius of a list taking at most $k$ points
 from each set. So $d+1$ actions always suffice, and a pure saddle point exists exactly when the centre is a convex
 combination of contact points in distinct sets. For $2\le k\le d+1$ the worst ratio of the $k$-action guarantee to
-the radius is $\sqrt{(d+1)(k-1)/(dk)}$. Deciding whether $k$ actions suffice is NP-complete for each fixed $k$,
+the radius is $\sqrt{(d+1)(k-1)/(dk)}$, by Henk's generalization of Jung's theorem. Deciding whether $k$ actions suffice is NP-complete for each fixed $k$,
 while an optimal mixture is found by convex quadratic programming, and a farthest-point iteration gives
 $\varepsilon$-equilibria after $O(1/\varepsilon)$ queries.
 \end{abstract}
@@ -309,13 +309,13 @@ $M_k^2=(d+1)(k-1)/(dk)$. For $k=1$ the same body gives $M_1=0$.
 \end{proof}
 
 \begin{remark}
-Henk~\cite[Theorem~1]{Henk} proves that $R^i_\sigma(K)\le\sqrt{i(j+1)/(j(i+1))}\,R^j_\sigma(K)$ for a convex body
-$K$, where $R^j_\sigma(K)$ is the largest circumradius of a $j$-dimensional section of $K$, and with equality for $i>j$
-exactly when $K$ contains a regular $i$-simplex of a certain edge length. Brandenberg and K\"onig~\cite{BK} call
-$R_l(P)=\max\{\rad(S):S\subseteq P,\ |S|\le l+1\}$ the $l$-th core-radius of a convex body $P$, prove that it equals
-$R^l_\sigma(P)$~\cite[Theorem~3.3]{BK}, and state Henk's inequality in the form
-$R_d(P)\le\sqrt{d(l+1)/(l(d+1))}\,R_l(P)$, with equality for a regular simplex~\cite[Proposition~3.6]{BK}. Applied to
-$P=X$ with $l=k-1$, and with Lemma~\ref{lem:convexrad} to move the $k$ points from $X$ to $U$, this is the lower bound
+Henk~\cite[Theorem~1]{Henk} proves that $R^i_\sigma(\Omega)\le\sqrt{i(j+1)/(j(i+1))}\,R^j_\sigma(\Omega)$ for a convex
+body $\Omega$, where $R^j_\sigma(\Omega)$ is the largest circumradius of a $j$-dimensional section of $\Omega$, and with
+equality for $i>j$ exactly when $\Omega$ contains a regular $i$-simplex of a certain edge length. Brandenberg and
+K\"onig~\cite{BK} call $R_l(\Omega)=\max\{\rad(Y):Y\subseteq\Omega,\ |Y|\le l+1\}$ the $l$-th core-radius of a convex
+body $\Omega$, prove that it equals $R^l_\sigma(\Omega)$~\cite[Theorem~3.3]{BK}, and state Henk's inequality in the form
+$R_d(\Omega)\le\sqrt{d(l+1)/(l(d+1))}\,R_l(\Omega)$, with equality for a regular simplex~\cite[Proposition~3.6]{BK}.
+Applied to $\Omega=X$ with $l=k-1$, and with Lemma~\ref{lem:convexrad} to move the $k$ points from $X$ to $U$, this is the lower bound
 of Theorem~\ref{thm:ratio}: a set of at most $k$ points of $U$ can always be assigned to the sets $K_i$ with at most
 $k$ points to each. Lemma~\ref{lem:drop} is a direct proof of this inequality for finite sets.
 \end{remark}
@@ -426,7 +426,7 @@ find, while deciding whether one with a prescribed small support exists is hard.
 Suppose that we can query, for any $x\in X$, a point $u\in U$ with $|u-x|=\max_{w\in U}|w-x|$ together with an
 index $i$ with $u\in K_i$. The iteration below is the Frank--Wolfe method for the variance of a distribution on $U$,
 which Clarkson~\cite{Clarkson} analyses for finite point sets; his Theorem~2.3 gives an iterate whose primal-dual
-gap is $O(1/k)$ within $2k$ steps. We include a self-contained proof with fixed step sizes, because the iterate is
+gap is $O(1/k)$ within $2k$ steps. We include a self-contained proof with explicit step sizes, because the iterate is
 then turned into a mixed strategy of the maximizer, which certifies the approximation in the game.
 
 For a probability distribution $\pi$ on finitely many points of $U$ let $\mu$ be its mean, $V$ its variance,
@@ -566,9 +566,10 @@ $D$, $\gamma$, $m$ & the diameter of $U$, a step size, and the number of steps i
 \textbf{49} (2013), no.~3, 478--484, \url{https://doi.org/10.1007/s00454-013-9491-3}.
 \bibitem{BK} R.~Brandenberg and S.~K\"onig, \emph{No dimension-independent core-sets for containment under
 homothetics}, Discrete Comput. Geom. \textbf{49} (2013), no.~1, 3--21,
-\url{https://doi.org/10.1007/s00454-012-9462-0}; preprint \arxiv{1010.4229}.
+\url{https://doi.org/10.1007/s00454-012-9462-0}; theorem numbers as in the preprint \arxiv{1010.4229v2}.
 \bibitem{Clarkson} K.~L.~Clarkson, \emph{Coresets, sparse greedy approximation, and the Frank--Wolfe algorithm},
-ACM Trans. Algorithms \textbf{6} (2010), no.~4, 1--30, \url{https://doi.org/10.1145/1824777.1824783}.
+ACM Trans. Algorithms \textbf{6} (2010), no.~4, 1--30, \url{https://doi.org/10.1145/1824777.1824783}; theorem numbers
+as in the author's manuscript of 22 July 2008, \url{https://kenclarkson.org/sga/p.pdf}.
 \bibitem{Gonzalez} T.~F.~Gonzalez, \emph{Clustering to minimize the maximum intercluster distance}, Theoret.
 Comput. Sci. \textbf{38} (1985), 293--306, \url{https://doi.org/10.1016/0304-3975(85)90224-5}.
 \bibitem{Henk} M.~Henk, \emph{A generalization of Jung's theorem}, Geom. Dedicata \textbf{42} (1992), no.~2,
