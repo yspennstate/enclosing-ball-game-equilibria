@@ -1,0 +1,591 @@
+\documentclass[11pt]{amsart}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1.15in]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\rad}{\operatorname{rad}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\setlength{\emergencystretch}{2.5em}
+
+\begin{document}
+
+\title[Equilibria of the enclosing ball game]{Equilibria of the smallest enclosing ball game}
+\author{Yitzchak Shmalo}
+\address{Einstein Institute of Mathematics and the Rachel and Selim Benin School of Computer Science and Engineering,
+The Hebrew University of Jerusalem, Jerusalem, Israel}
+\email{yitzchak.shmalo@mail.huji.ac.il}
+\date{December 2026}
+\hypersetup{pdftitle={Equilibria of the smallest enclosing ball game},pdfauthor={Yitzchak Shmalo}}
+\subjclass[2020]{52A27, 91A05, 68Q17, 68U05}
+\keywords{smallest enclosing ball, zero-sum game, saddle point, Jung's theorem, NP-completeness, core-sets}
+
+\begin{abstract}
+Zheng and Tan wrote the smallest ball enclosing compact convex sets $K_1,\dots,K_N\subset\R^d$ as the value of a
+zero-sum game between a player who picks a centre and a player who picks a point and a direction in each set, and
+asked for algorithms that find its equilibria. A saddle point in pure strategies need not exist. We show that the
+best guarantee of a mixture of at most $k$ actions is the largest circumradius of a list taking at most $k$ points
+from each set. So $d+1$ actions always suffice, and a pure saddle point exists exactly when the centre is a convex
+combination of contact points in distinct sets. For $2\le k\le d+1$ the worst ratio of the $k$-action guarantee to
+the radius is $\sqrt{(d+1)(k-1)/(dk)}$. Deciding whether $k$ actions suffice is NP-complete for each fixed $k$,
+while an optimal mixture is found by convex quadratic programming, and a farthest-point iteration gives
+$\varepsilon$-equilibria after $O(1/\varepsilon)$ queries.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+The smallest enclosing ball of a compact set $U\subset\R^d$ is the closed ball of least radius that contains $U$;
+it exists and is unique, and we write $c$ for its centre and $R$ for its radius. Many exact and approximation
+algorithms compute it, by optimization and by core-set techniques; Zheng and Tan list several in the introduction
+of~\cite{ZT}, among them the core-sets of B\u{a}doiu and Clarkson. Clarkson~\cite{Clarkson} treats the
+farthest-point iteration for the enclosing ball of a finite point set as the Frank--Wolfe algorithm for its dual
+problem, the maximization of a concave quadratic function on a simplex.
+
+Zheng and Tan~\cite{ZT} considered compact convex sets $K_1,\dots,K_N\subset\R^d$ and modelled the smallest ball
+enclosing their union as a zero-sum game. Let $X=\conv\bigcup_iK_i$. The minimizing player chooses $x\in X$. The
+maximizing player chooses points $v_i\in K_i$, weights $s_i\ge0$ with $\sum_is_i=1$, and vectors $y_i\in\R^d$ with
+$|y_i|\le s_i$; the payoff is
+\begin{equation}\label{eq:payoff}
+f(x;v,s,y)=\sum_{i=1}^N(x-v_i)\cdot y_i .
+\end{equation}
+Theorem~2 of~\cite{ZT} states that the value of this game is $R$ and that a Nash equilibrium, in the pure
+strategies just described, always exists. The first statement holds (Lemma~\ref{lem:value}). The second does not:
+
+\begin{example}\label{ex:interval}
+Let $N=d=1$ and $K_1=[-1,1]$, so that $c=0$ and $R=1$. Against any pure action $(v,y)$ of the maximizer, the
+minimizer can play $x=v$ and the payoff is $0$. The maximizer guarantees $0$ with $y=0$, so the pure maximin
+value is $0<R$ and there is no pure saddle point. If the maximizer plays $(v,y)=(-1,1)$ and $(1,-1)$ with
+probability $1/2$ each, the expected payoff is $\tfrac12(x+1)+\tfrac12(1-x)=1$ for every $x$.
+\end{example}
+
+At the end of their Section~3, Zheng and Tan note that no existing algorithm finds equilibria of this game, which
+is not bilinear, and they hope for progress on it~\cite[Section~3]{ZT}. The results below describe the equilibria
+and the complexity of finding them.
+
+For $k\ge1$ let $M_k$ be the largest payoff that the maximizer can guarantee, in expectation against every
+$x\in X$, with a probability distribution on at most $k$ pure actions (Definition~\ref{def:Mk}). Our results are
+the following.
+\begin{itemize}
+\item $M_k$ is the largest circumradius of a list that takes at most $k$ points from each $K_i$
+(Theorem~\ref{thm:Mk}). Consequently $M_{d+1}=R$: a mixed equilibrium with at most $d+1$ actions always exists. A
+pure saddle point exists exactly when $c$ is a convex combination of points of the sphere $\partial B(c,R)$ that
+lie in distinct sets $K_i$ (Corollary~\ref{cor:pure}).
+\item For $d\ge1$ and $2\le k\le d+1$, $\inf M_k/R=\sqrt{(d+1)(k-1)/(dk)}$ over all inputs with $R>0$, attained by
+one regular simplex; $\inf M_1/R=0$ (Theorem~\ref{thm:ratio}). Given Theorem~\ref{thm:Mk}, this is Henk's generalization of
+Jung's theorem~\cite[Theorem~1]{Henk}, in the form of an inequality between the radii of subsets of at most $k$
+points given by Brandenberg and K\"onig~\cite[Proposition~3.6]{BK}; we include a short direct proof. If at least two sets are given, then
+$M_1\ge R/2$, and this is sharp (Proposition~\ref{prop:twosets}); the proof is the argument of Akopyan's Jung-type
+theorem~\cite[Theorem~4]{Akopyan}.
+\item For polytopes given by rational vertex lists, with the dimension part of the input, deciding whether
+$M_k=R$ is NP-complete for every fixed $k\ge1$, even when all sets are copies of one polytope and $c$ and $R^2$ are
+given (Theorem~\ref{thm:np}). On the other hand, given $c$, an optimal mixture with at most $d+1$ actions is
+obtained from one linear program, and $c$ and $R^2$ are computable in polynomial time
+(Theorem~\ref{thm:poly}).
+\item With an oracle that returns a farthest point of $\bigcup_iK_i$ from a given point, $O(1/\varepsilon)$
+queries give a centre and a mixed strategy of the maximizer whose guarantees are both within $\varepsilon R$ of
+$R$ (Theorem~\ref{thm:fw}). The iteration and its primal-dual bound are those of Clarkson~\cite{Clarkson} for
+finite point sets; what is added is the conversion of the iterate into a mixed strategy of this game.
+\end{itemize}
+
+The idea behind all of these results is visible in Example~\ref{ex:interval}. A pure action of the maximizer can
+only push the minimizer's point away from a few points, one in each set, and the minimizer escapes by moving
+towards them. A mixture escapes this when its points surround the centre: if contact points $p_j$ of the enclosing
+sphere have the centre as their weighted average, then pushing away from each $p_j$ with its weight gives an
+expected payoff that does not depend on $x$ at all, and equals $R$. The number of actions needed is then the
+number of these points that must share one set, and the cost of using fewer actions is the radius lost by keeping
+only a few of the surrounding points.
+
+Section~\ref{sec:prelim} collects the facts about enclosing balls that we use. Section~\ref{sec:Mk} proves the
+formula for $M_k$, Section~\ref{sec:ratio} the sharp ratios, Section~\ref{sec:complexity} the complexity results
+and Section~\ref{sec:fw} the approximation algorithm.
+
+\section{Preliminaries}\label{sec:prelim}
+
+Throughout, $K_1,\dots,K_N$ are nonempty compact convex subsets of $\R^d$, $U=\bigcup_iK_i$, $X=\conv U$, and $c$,
+$R$ are the centre and radius of the smallest ball enclosing $U$; it is also the smallest ball enclosing $X$, since
+balls are convex. For a nonempty compact set $Z\subset\R^d$ we write $\rad(Z)$ for the radius of its smallest
+enclosing ball. A \emph{list} is a tuple $(Z_1,\dots,Z_N)$ of nonempty finite sets $Z_i\subseteq K_i$; its
+radius is $\rad(Z_1\cup\dots\cup Z_N)$.
+
+\begin{lemma}\label{lem:balance}
+Let $Z\subset\R^d$ be compact with $r=\rad(Z)>0$ and centre $z$, and let $C=\{p\in Z:|p-z|=r\}$ be its contact
+set. Then $z\in\conv C$, and $z$ is a convex combination of at most $d+1$ affinely independent points of $C$.
+Conversely, if $z$ is a convex combination of points of $Z$ at distance $r$ from $z$, and $Z\subseteq B(z,r)$,
+then $\rad(Z)=r$ and $z$ is the centre.
+\end{lemma}
+
+\begin{proof}
+Suppose $z\notin\conv C$. Since $\conv C$ is compact, there are a unit vector $u$ and $\delta>0$ with
+$u\cdot(p-z)\ge\delta$ for all $p\in C$. The set $Z'=\{p\in Z:u\cdot(p-z)\le\delta/2\}$ is compact and disjoint
+from $C$, so $r'=\max_{p\in Z'}|p-z|<r$ (or $Z'$ is empty). For $t>0$ put $z_t=z+tu$. If $p\in Z\setminus Z'$ then
+$|p-z_t|^2=|p-z|^2-2t\,u\cdot(p-z)+t^2\le r^2-t\delta+t^2$, and if $p\in Z'$ then $|p-z_t|\le r'+t$. For small
+$t$ both bounds are below $r$, which contradicts the minimality of $r$. By Carath\'eodory's theorem $z$ is a convex
+combination of at most $d+1$ affinely independent points of $C$.
+
+For the converse, let $z=\sum_j\lambda_jp_j$ with $\lambda_j>0$, $\sum_j\lambda_j=1$ and $|p_j-z|=r$. For every
+$x\in\R^d$,
+\begin{equation}\label{eq:variance}
+\max_j|x-p_j|^2\ \ge\ \sum_j\lambda_j|x-p_j|^2=|x-z|^2+\sum_j\lambda_j|z-p_j|^2=|x-z|^2+r^2 ,
+\end{equation}
+so every ball containing the points $p_j$ has radius at least $r$, with equality only for the centre $z$. Since
+$Z\subseteq B(z,r)$, the ball $B(z,r)$ is the smallest one.
+\end{proof}
+
+The identity in~\eqref{eq:variance} also shows that for any probability distribution on finitely many points, any
+ball containing its support has squared radius at least its variance $\sum_j\lambda_j|p_j-\mu|^2$, where $\mu$
+is its mean. We use this repeatedly.
+
+\begin{lemma}\label{lem:value}
+For every $x\in X$, $\max f(x;\cdot)=\max_{u\in U}|x-u|$, the maximum taken over pure actions. Hence
+$\min_{x\in X}\max f(x;\cdot)=R$, attained at $x=c$, and the minimizer has the pure optimal strategy $c$.
+\end{lemma}
+
+\begin{proof}
+By Cauchy--Schwarz, $f(x;v,s,y)\le\sum_is_i|x-v_i|\le\max_i|x-v_i|\le\max_{u\in U}|x-u|$. If $u\in K_i$ is a
+farthest point of $U$ from $x$ and $u\ne x$, take $s_i=1$, $v_i=u$ and $y_i=(x-u)/|x-u|$; then $f=|x-u|$. If
+$u=x$ the bound is $0$, attained with $y=0$. The minimum over $x\in X$ of the farthest distance is $R$, attained at
+$c$, which lies in $X$ by Lemma~\ref{lem:balance}.
+\end{proof}
+
+\begin{lemma}\label{lem:convexrad}
+The radius of a list of $n$ points, $(p_1,\dots,p_n)\mapsto\rad(\{p_1,\dots,p_n\})$, is a convex function on
+$(\R^d)^n$, and it is $1$-Lipschitz in each point.
+\end{lemma}
+
+\begin{proof}
+Let $P=(p_j)$ and $P'=(p_j')$ have centres $z,z'$ and radii $r,r'$, and let $0\le t\le1$. For every $j$,
+$|tp_j+(1-t)p_j'-(tz+(1-t)z')|\le t|p_j-z|+(1-t)|p_j'-z'|\le tr+(1-t)r'$, so the ball about $tz+(1-t)z'$ of
+radius $tr+(1-t)r'$ contains the interpolated list. Moving one point by $\eta$ changes the farthest distance from
+any fixed centre by at most $\eta$.
+\end{proof}
+
+\section{The value of bounded mixtures}\label{sec:Mk}
+
+This section computes what the maximizer can guarantee with a prescribed number of actions, and derives the
+criterion for a pure saddle point.
+
+\begin{definition}\label{def:Mk}
+A \emph{$k$-mixture} is a probability distribution on at most $k$ pure actions $(v,s,y)$ of the maximizer. Its
+guarantee is $\inf_{x\in X}\E f(x;\cdot)$, the expectation taken over the mixture. We write $M_k$ for the supremum
+of the guarantees of $k$-mixtures.
+\end{definition}
+
+The expected payoff of a mixture is an affine function of $x$, and by Lemma~\ref{lem:value} its guarantee is at
+most $R$; so $M_1\le M_2\le\dots\le R$.
+
+\begin{theorem}\label{thm:Mk}
+For every $k\ge1$,
+\begin{equation}\label{eq:Mk}
+M_k=\max\bigl\{\rad(Z_1\cup\dots\cup Z_N):\ Z_i\subseteq K_i,\ 1\le|Z_i|\le k\bigr\},
+\end{equation}
+the maximum is attained, and some $k$-mixture attains the guarantee $M_k$. Moreover, for any list
+$(Z_i)$ with $|Z_i|\le k$ and radius $r$, there is a $k$-mixture whose expected payoff equals $r$ for every
+$x\in\R^d$.
+\end{theorem}
+
+\begin{proof}
+Write $W$ for the right-hand side of~\eqref{eq:Mk}. Padding a set $Z_i$ with repeated points, we may regard a list
+as a point of $K_1^k\times\dots\times K_N^k$, a compact set on which the radius is continuous
+(Lemma~\ref{lem:convexrad}); so the maximum $W$ is attained.
+
+\emph{Upper bound.} Let a $k$-mixture use actions $(v^t,s^t,y^t)$, $t=1,\dots,\ell$, $\ell\le k$, and put
+$Z_i=\{v_i^t:1\le t\le \ell\}$. Let $z$ be the centre of $Z=\bigcup_iZ_i$. By Lemma~\ref{lem:balance}, $z\in\conv
+Z\subseteq X$. For each action,
+$f(z;v^t,s^t,y^t)\le\sum_is_i^t|z-v_i^t|\le\rad(Z)$, so the guarantee of the mixture is at most
+$\rad(Z)\le W$. Hence $M_k\le W$.
+
+\emph{Lower bound.} Let $(Z_i)$ be a list with $|Z_i|\le k$, $Z=\bigcup_iZ_i$, $r=\rad(Z)$ and centre $z$. If
+$r=0$, the action with $y=0$ guarantees $0=r$. Let $r>0$. By Lemma~\ref{lem:balance} there are distinct points
+$p_1,\dots,p_L\in Z$ with $|p_j-z|=r$ and weights $\lambda_j>0$ with $\sum_j\lambda_j=1$ and
+$\sum_j\lambda_jp_j=z$. For each $j$ choose an index $i(j)$ with $p_j\in Z_{i(j)}$. The points with a given index
+$i$ are distinct points of $Z_i$, so there are at most $k$ of them, and we can give them distinct \emph{slots} in
+$\{1,\dots,k\}$; let $\tau(j)$ be the slot of $p_j$. For a slot $t$ let $J_t=\{j:\tau(j)=t\}$ and
+$a_t=\sum_{j\in J_t}\lambda_j$. Each index occurs at most once in $J_t$. For every slot with $a_t>0$ define a pure
+action: for $j\in J_t$ and $i=i(j)$ put $v_i=p_j$, $s_i=\lambda_j/a_t$ and $y_i=s_i(z-p_j)/r$; for the other
+indices put $s_i=0$, $y_i=0$ and let $v_i$ be any point of $K_i$. Then $\sum_is_i=1$ and $|y_i|=s_i$. Play this
+action with probability $a_t$. The expected payoff at $x$ is
+\[
+\sum_t a_t\sum_{j\in J_t}\frac{\lambda_j}{a_t}\,\frac{(x-p_j)\cdot(z-p_j)}{r}
+=\frac1r\sum_j\lambda_j\bigl[(x-z)\cdot(z-p_j)+|z-p_j|^2\bigr]=\frac1r\bigl[0+r^2\bigr]=r,
+\]
+because $\sum_j\lambda_j(z-p_j)=0$. So the guarantee is $r$, the mixture uses at most $k$ actions, and taking a
+list that attains $W$ gives $M_k\ge W$.
+\end{proof}
+
+\begin{corollary}\label{cor:pure}
+$M_k=R$ whenever $k\ge d+1$; thus the game has a mixed equilibrium in which the maximizer uses at most $d+1$
+actions and the minimizer plays $c$. For each $k\ge1$ the following are equivalent:
+\begin{enumerate}
+\item the maximizer has a $k$-mixture with guarantee $R$;
+\item $R=0$, or $c$ is a convex combination of points $p_1,\dots,p_L\in U\cap\partial B(c,R)$ that can be
+assigned to the sets $K_i$, $p_j\in K_{i(j)}$, with at most $k$ points assigned to each set.
+\end{enumerate}
+In particular, a saddle point in pure strategies exists if and only if $R=0$ or $c$ is a convex combination of
+contact points that lie in pairwise distinct sets $K_i$.
+\end{corollary}
+
+\begin{proof}
+If (2) holds, the sets $Z_i$ of points assigned to $K_i$ (padded by an arbitrary point when empty) form a list
+whose radius is $R$ by Lemma~\ref{lem:balance}, since $Z\subseteq U\subseteq B(c,R)$; Theorem~\ref{thm:Mk} gives
+(1). Conversely, if a $k$-mixture guarantees $R$, the list $(Z_i)$ built from its actions in the proof of
+Theorem~\ref{thm:Mk} has radius at least $R$; since $Z\subseteq B(c,R)$, its radius is $R$ and its centre is $c$, by
+uniqueness of the smallest ball. Lemma~\ref{lem:balance} applied to $Z$ gives contact points of $Z$, each in some
+$Z_i$ and hence assignable with at most $k$ per set, whose convex hull contains $c$. For $k\ge d+1$, apply
+Lemma~\ref{lem:balance} to $U$: at most $d+1$ contact points suffice, and any assignment uses at most $d+1$ points
+per set. The last statement is the case $k=1$, together with Lemma~\ref{lem:value}.
+\end{proof}
+
+In Example~\ref{ex:interval} the contact points $\pm1$ lie in the same set, and $M_1=0$, $M_2=1$.
+
+\section{Sharp ratios}\label{sec:ratio}
+
+\begin{lemma}\label{lem:drop}
+Let $Q$ be a set of $j\ge3$ points with $\rad(Q)=r$, all at distance $r$ from the centre of $Q$, such that the
+centre is a convex combination of all of them with positive weights, and let $2\le k<j$. Then $Q$ has a subset of at most $k$ points whose radius is at least
+$r\sqrt{j(k-1)/(k(j-1))}$.
+\end{lemma}
+
+\begin{proof}
+Induction on $j$. Translate so that the centre is $0$; then $|p|=r$ for every $p\in Q$, and
+$0=\sum_{p}\alpha_pp$ with $\alpha_p>0$ and $\sum_p\alpha_p=1$. Choose $q$ with
+$\alpha_q\le1/j$ and let $Q'=Q\setminus\{q\}$, with weights $\beta_p=\alpha_p/(1-\alpha_q)$. Their mean is
+$\mu=-\alpha_qq/(1-\alpha_q)$, so $|\mu|\le r/(j-1)$, and their variance is
+$\sum_p\beta_p|p|^2-|\mu|^2\ge r^2\bigl(1-(j-1)^{-2}\bigr)$. By the remark after Lemma~\ref{lem:balance},
+\[
+\rad(Q')^2\ \ge\ r^2\,\frac{j(j-2)}{(j-1)^2}.
+\]
+If $k\ge j-1$, the set $Q'$ has $j-1\le k$ points and this is at least $r^2j(k-1)/(k(j-1))$, because
+$(j-2)/(j-1)\ge(k-1)/k$. Otherwise let $Q''\subseteq Q'$ be a set of $j'\le j-1$ contact points of $Q'$ whose
+convex hull contains the centre of $Q'$ with positive weights (Lemma~\ref{lem:balance}); then $\rad(Q'')=\rad(Q')$.
+If $j'\le k$ we are done as before. If $j'>k$, then $j'\ge3$ and by induction $Q''$ has a subset of at most $k$
+points with squared radius at least
+\[
+r^2\,\frac{j(j-2)}{(j-1)^2}\cdot\frac{j'(k-1)}{k(j'-1)}\ \ge\ r^2\,\frac{j(j-2)}{(j-1)^2}\cdot\frac{(j-1)(k-1)}{k(j-2)}
+=r^2\,\frac{j(k-1)}{k(j-1)},
+\]
+since $j'/(j'-1)$ decreases in $j'$ and $j'\le j-1$.
+\end{proof}
+
+\begin{theorem}\label{thm:ratio}
+Let $d\ge1$. Over all inputs in $\R^d$ with $R>0$,
+\[
+\inf\frac{M_k}{R}=\begin{cases}0,&k=1,\\ \sqrt{\dfrac{(d+1)(k-1)}{dk}},&2\le k\le d,\\ 1,&k\ge d+1.\end{cases}
+\]
+For $k\ge2$ the infimum is a minimum, attained when $N=1$ and $K_1$ is a regular $d$-simplex.
+\end{theorem}
+
+\begin{proof}
+The case $k\ge d+1$ is Corollary~\ref{cor:pure}, and $k=1$ follows from Example~\ref{ex:interval}, or from a single
+simplex below. Let $2\le k\le d$. By Lemma~\ref{lem:balance} applied to $U$ there is a set $Q\subseteq U$ of
+$j\le d+1$ contact points whose convex hull contains $c$ with positive weights; $\rad(Q)=R$. If $j\le k$, the
+points of $Q$ form a list with at most $k$ points in each set, so $M_k=R$. Otherwise Lemma~\ref{lem:drop} gives at
+most $k$ points of $U$ with radius at least $R\sqrt{j(k-1)/(k(j-1))}\ge R\sqrt{(d+1)(k-1)/(dk)}$. Assign each to a
+set containing it; no set receives more than $k$ points, so by Theorem~\ref{thm:Mk} $M_k$ is at least this radius.
+
+For sharpness let $e_0,\dots,e_d$ be the vertices of a regular simplex inscribed in the unit sphere, so that
+$e_a\cdot e_b=-1/d$ for $a\ne b$, and let $N=1$ and $K_1=\conv\{e_a\}$; then $c=0$ and $R=1$. By
+Lemma~\ref{lem:convexrad} the radius of a list of $k$ points is convex in the points, so its maximum over $K_1^k$ is
+attained at a tuple of vertices, which uses the vertices $e_a$, $a\in F$, for a set $F$ of $s\le k$ indices. The centroid
+$g_F=s^{-1}\sum_{a\in F}e_a$ satisfies $|g_F|^2=s^{-2}\bigl(s-s(s-1)/d\bigr)=(d+1-s)/(ds)$ and
+$g_F\cdot(e_a-g_F)=0$ for $a\in F$ by symmetry, so these vertices lie on the sphere about $g_F$ of squared radius
+$1-|g_F|^2=(d+1)(s-1)/(ds)$, and $g_F$ is their centroid; by Lemma~\ref{lem:balance} this is the squared radius
+of $\{e_a:a\in F\}$. It increases with $s$, so
+$M_k^2=(d+1)(k-1)/(dk)$. For $k=1$ the same body gives $M_1=0$.
+\end{proof}
+
+\begin{remark}
+Henk~\cite[Theorem~1]{Henk} proves that $R^i_\sigma(K)\le\sqrt{i(j+1)/(j(i+1))}\,R^j_\sigma(K)$ for a convex body
+$K$, where $R^j_\sigma(K)$ is the largest circumradius of a $j$-dimensional section of $K$, and with equality for $i>j$
+exactly when $K$ contains a regular $i$-simplex of a certain edge length. Brandenberg and K\"onig~\cite{BK} call
+$R_l(P)=\max\{\rad(S):S\subseteq P,\ |S|\le l+1\}$ the $l$-th core-radius of a convex body $P$, prove that it equals
+$R^l_\sigma(P)$~\cite[Theorem~3.3]{BK}, and state Henk's inequality in the form
+$R_d(P)\le\sqrt{d(l+1)/(l(d+1))}\,R_l(P)$, with equality for a regular simplex~\cite[Proposition~3.6]{BK}. Applied to
+$P=X$ with $l=k-1$, and with Lemma~\ref{lem:convexrad} to move the $k$ points from $X$ to $U$, this is the lower bound
+of Theorem~\ref{thm:ratio}: a set of at most $k$ points of $U$ can always be assigned to the sets $K_i$ with at most
+$k$ points to each. Lemma~\ref{lem:drop} is a direct proof of this inequality for finite sets.
+\end{remark}
+
+\begin{proposition}\label{prop:twosets}
+If $N\ge2$, then $M_1\ge R/2$. For every $N\ge2$ and $d\ge1$ there are inputs with $M_1=R/2$.
+\end{proposition}
+
+\begin{proof}
+Let $\Delta=\max\{|p-q|:p\in K_a,\ q\in K_b,\ a\ne b\}$. Choosing two points at distance $\Delta$ from two distinct
+sets, and any point from each other set, gives a list of radius at least $\Delta/2$, so $M_1\ge\Delta/2$. It
+remains to show $R\le\Delta$, which is Akopyan's theorem~\cite[Theorem~4]{Akopyan} after scaling; we repeat his
+argument. Let $A=K_1$ and $B=\conv\bigcup_{i\ge2}K_i$. Every distance between a point of $A$ and a point of $B$ is
+at most $\Delta$, by convexity of the norm. If $A\cap B$ contains a point $w$, then every point of $U$ is within
+$\Delta$ of $w$. Otherwise let $a_0\in A$, $b_0\in B$ be nearest points and $z_0=(a_0+b_0)/2$. For $x\in A$ we have
+$(x-a_0)\cdot(b_0-a_0)\le0$, hence $(x-b_0)\cdot(b_0-a_0)\le-|b_0-a_0|^2$ and
+\[
+|x-z_0|^2=|x-b_0|^2+(x-b_0)\cdot(b_0-a_0)+\tfrac14|b_0-a_0|^2\le|x-b_0|^2\le\Delta^2 .
+\]
+The same holds for $x\in B$ with the roles of $a_0$ and $b_0$ exchanged. So $U\subseteq B(z_0,\Delta)$ and
+$R\le\Delta\le2M_1$.
+
+For sharpness let $K_1=\{(t,0,\dots,0):-1\le t\le1\}$ and $K_2=\dots=K_N=\{0\}$. Then $R=1$, and a list consists of
+one point $v$ of $K_1$ together with the origin, whose radius is $|v|/2\le1/2$.
+\end{proof}
+
+In particular, the ratio $\inf M_1/R=0$ of Theorem~\ref{thm:ratio} occurs only for $N=1$.
+
+\section{Complexity}\label{sec:complexity}
+
+In this section each $K_i$ is a polytope given by a list of rational vertices, $d$ is part of the input, and the
+input size is the total bit length.
+
+\begin{theorem}\label{thm:np}
+For every fixed $k\ge1$, deciding whether $M_k=R$ is NP-complete. It remains NP-hard when all sets $K_i$ are
+copies of one polytope and the centre $c$ and $R^2$ are given with the input.
+\end{theorem}
+
+\begin{proof}
+\emph{Membership in NP.} A certificate is a set $T$ of at most $d+1$ affinely independent input vertices with an
+assignment of each to a polytope containing it in its vertex list, at most $k$ to each polytope. The verifier
+computes the circumcentre $z$ of $T$ in the affine hull of $T$ and the squared radius $r^2$ by solving a rational
+linear system, checks that $z\in\conv T$ by computing barycentric coordinates, and checks that every input vertex
+lies within squared distance $r^2$ of $z$. All numbers have polynomial bit length by Cramer's rule. If the checks
+pass, then $U\subseteq B(z,r)$ because $U$ is the union of the convex hulls of the vertices, and by
+Lemma~\ref{lem:balance} $z=c$ and $r=R$; Corollary~\ref{cor:pure} gives $M_k=R$. Conversely, if $M_k=R$ (and
+$R>0$; the case $R=0$ is checked directly), Corollary~\ref{cor:pure} gives contact points balancing $c$ with at most
+$k$ assigned to each set, and by Carath\'eodory's theorem at most $d+1$ affinely independent ones among them
+suffice. Each contact point of a polytope $K_i\subseteq B(c,R)$ is a vertex of $K_i$: if $p=(a+b)/2$ with
+$a\ne b$ in $K_i$, then $|p-c|^2<\max(|a-c|^2,|b-c|^2)\le R^2$ by strict convexity. So a certificate exists.
+
+\emph{Hardness.} We reduce from RXC3: given a set $E$ of $n=3q$ elements and a family $\mathcal C$ of 3-element
+subsets of $E$ in which every element lies in exactly three members, decide whether $\mathcal C$ contains an exact
+cover, that is, $q$ pairwise disjoint members. Gonzalez proved that RXC3 is NP-complete~\cite[Appendix~A]{Gonzalez}.
+Counting incidences gives $|\mathcal C|=n$. Replacing the instance by $k$ disjoint copies of itself changes $q$ to
+$kq$ and preserves both the regularity and the answer, so we may assume $k\mid q$; instances with $n=3$ are decided
+directly, so we may assume $n\ge6$.
+
+Put $d=n$ and, for $S\in\mathcal C$, $p_S=\one_S-\tfrac3n\one\in\R^n$, where $\one_S$ is the indicator vector of
+$S$ and $\one$ the all-ones vector. Then $|p_S|^2=3(1-\tfrac3n)^2+(n-3)\tfrac9{n^2}=3-\tfrac9n$ for every $S$, and
+$\sum_Sp_S=3\one-n\cdot\tfrac3n\one=0$ because every element lies in three members. Let $P=\conv\{p_S\}$ and take
+$q/k$ copies of $P$ as the sets $K_i$. By Lemma~\ref{lem:balance}, $c=0$ and $R^2=3-9/n$, and every $p_S$ is a
+contact point and a vertex. The construction has size polynomial in $n$ for fixed $k$.
+
+If $\mathcal C'\subseteq\mathcal C$ is an exact cover, then $\sum_{S\in\mathcal C'}p_S=\one-q\tfrac3n\one=0$, so
+$c=0$ is the average of the $q$ contact points $p_S$, $S\in\mathcal C'$; they can be assigned $k$ to each of the
+$q/k$ copies, and Corollary~\ref{cor:pure} gives $M_k=R$. Conversely, if $M_k=R$, Corollary~\ref{cor:pure} gives a
+set $\mathcal T\subseteq\mathcal C$ of at most $q$ members and weights $w_S>0$ with $\sum_Sw_S=1$ and
+$\sum_{S\in\mathcal T}w_Sp_S=0$, that is, $\sum_{S\in\mathcal T}w_S\one_S=\tfrac3n\one$. Every coordinate is then
+positive, so $\mathcal T$ covers $E$. Since $|E|=3q$ and $|\mathcal T|\le q$, the members of $\mathcal T$ are $q$
+pairwise disjoint sets: an exact cover. The centre $0$ and $R^2=3-9/n$ are known from the construction.
+\end{proof}
+
+\begin{theorem}\label{thm:poly}
+Given rational vertex lists, the centre $c$ and $R^2$ can be computed exactly in polynomial time, and from them a
+$(d+1)$-mixture with guarantee $R$, whose actions have rational entries up to the common factor $1/R$, is obtained
+by solving one linear program.
+\end{theorem}
+
+\begin{proof}
+Let $p_1,\dots,p_M$ be all input vertices and consider the concave quadratic program
+\[
+\text{maximize}\quad \phi(\lambda)=\sum_j\lambda_j|p_j|^2-\Bigl|\sum_j\lambda_jp_j\Bigr|^2
+\quad\text{subject to}\quad \lambda\ge0,\ \sum_j\lambda_j=1 .
+\]
+Convex quadratic programs with rational data can be solved exactly in polynomial time by the theorem of Kozlov,
+Tarasov and Khachiyan~\cite{KTK}. Let $\lambda$ be optimal, $\mu=\sum_j\lambda_jp_j$ and $V=\phi(\lambda)$, which
+is the variance of $\lambda$. The derivative of $\phi$ at $\lambda$ in the direction of the unit vector $e_j$ is
+\[
+\frac{d}{dt}\Big|_{t=0^+}\phi\bigl((1-t)\lambda+te_j\bigr)=|p_j|^2-\sum_l\lambda_l|p_l|^2-2\mu\cdot(p_j-\mu)
+=|p_j-\mu|^2-V,
+\]
+and it is at most $0$ at a maximizer $\lambda$ of $\phi$. So every vertex, hence all of $U$, lies in $B(\mu,\sqrt V)$. Since
+$V=\sum_j\lambda_j|p_j-\mu|^2$ and each term is at most $V$, every $p_j$ with $\lambda_j>0$ lies on the sphere, and
+$\mu$ is their convex combination. By Lemma~\ref{lem:balance}, $c=\mu$ and $R^2=V$, both rational.
+
+Given $c$, the contact vertices are those with $|p_j-c|^2=R^2$, and a basic feasible solution of the linear system
+$w\ge0$, $\sum_jw_j=1$, $\sum_jw_jp_j=c$ over the contact vertices has at most $d+1$ positive entries and rational
+values of polynomial size. The construction in the proof of Theorem~\ref{thm:Mk}, with one slot for each of these
+points, gives the mixture; its directions are $y_i=s_i(c-p_j)/R$.
+\end{proof}
+
+Theorems~\ref{thm:np} and~\ref{thm:poly} separate the two questions: an optimal mixture of the maximizer is easy to
+find, while deciding whether one with a prescribed small support exists is hard.
+
+\section{A certified farthest-point iteration}\label{sec:fw}
+
+Suppose that we can query, for any $x\in X$, a point $u\in U$ with $|u-x|=\max_{w\in U}|w-x|$ together with an
+index $i$ with $u\in K_i$. The iteration below is the Frank--Wolfe method for the variance of a distribution on $U$,
+which Clarkson~\cite{Clarkson} analyses for finite point sets; his Theorem~2.3 gives an iterate whose primal-dual
+gap is $O(1/k)$ within $2k$ steps. We include a self-contained proof with fixed step sizes, because the iterate is
+then turned into a mixed strategy of the maximizer, which certifies the approximation in the game.
+
+For a probability distribution $\pi$ on finitely many points of $U$ let $\mu$ be its mean, $V$ its variance,
+$U_\pi=\max_{w\in U}|w-\mu|$ and $A=\E_\pi|p-\mu|$. If $A>0$, consider the mixture that, for each support point
+$p\ne\mu$ of $\pi$ lying in $K_i$, plays with probability $\pi(p)|p-\mu|/A$ the action with $s_i=1$, $v_i=p$ and
+$y_i=(\mu-p)/|p-\mu|$ (and $s_l=0$, $y_l=0$ for $l\ne i$). Its expected payoff at $x$ is
+\[
+\frac1A\sum_p\pi(p)(x-p)\cdot(\mu-p)=\frac1A\Bigl[(x-\mu)\cdot\sum_p\pi(p)(\mu-p)+\sum_p\pi(p)|\mu-p|^2\Bigr]
+=\frac VA\ \ge\ \sqrt V,
+\]
+because $\sum_p\pi(p)(\mu-p)=0$ and $A\le\sqrt V$ by the Cauchy--Schwarz inequality. The minimizer's point $\mu\in
+X$ guarantees $U_\pi$ by Lemma~\ref{lem:value}. Hence
+\begin{equation}\label{eq:bracket}
+\sqrt V\ \le\ \frac VA\ \le\ R\ \le\ U_\pi ,
+\end{equation}
+and the pair ($\mu$, the mixture) is within $G/R$ of optimal for both players, where $G=U_\pi^2-V$, since
+$U_\pi-\sqrt V=G/(U_\pi+\sqrt V)\le G/R$.
+
+\begin{theorem}\label{thm:fw}
+Let $0<\varepsilon\le1$ and $m=\lceil20/\varepsilon\rceil$. The iteration below makes at most $2m+1$ farthest-point
+queries and returns $x\in X$ and a mixture of at most $2m+1$ actions whose guarantees differ from $R$ by at most
+$\varepsilon R$.
+\end{theorem}
+
+\begin{proof}
+If $R=0$ the first query shows it. Let $R>0$ and let $D$ be the diameter of $U$, so $R\le D\le2R$. Start with $\pi_0$
+the point mass at a point of $U$. Given $\pi$, query a farthest point $u$ from $\mu$ and put
+$\pi'=(1-\gamma)\pi+\gamma\delta_u$. A direct computation gives the new variance
+\[
+V'=(1-\gamma)V+\gamma(1-\gamma)U_\pi^2=V+\gamma G-\gamma^2U_\pi^2 .
+\]
+Since $\mu\in X$, we have $U_\pi\le D$ and $U_\pi\ge R$, so $G\ge R^2-V$. Write $h=R^2-V\ge0$; then
+$h'\le(1-\gamma)h+\gamma^2D^2$.
+
+First take $\gamma_j=2/(j+2)$ for $j=0,\dots,m-1$. Then $h_1\le D^2$ and, by induction,
+$h_j\le4D^2/(j+2)$ for $j\ge1$, because $(j+1)(j+3)\le(j+2)^2$; so $h_m\le4D^2/m$. Then take $m$ steps with
+$\gamma=1/m$, recording for each the state before the update. Summing the variance increments and using $V\le R^2$,
+\[
+\frac1m\sum G\ \le\ \bigl(V_{\rm end}-V_m\bigr)+\frac{D^2}m\ \le\ h_m+\frac{D^2}m\ \le\ \frac{5D^2}m ,
+\]
+so some recorded state has $G\le5D^2/m\le20R^2/m\le\varepsilon R^2$. Every recorded state has at least two support
+points at positive distance: after the step with $\gamma_0=1$ the distribution is a point mass at a point $u_0$, the
+next query returns a point at distance at least $R>0$ from $u_0$, and later steps never remove a support point since
+$\gamma<1$; so $V>0$ and $A>0$. For that state, \eqref{eq:bracket} shows that
+$\mu$ and the mixture above are within $G/R\le\varepsilon R$ of the value. The mixture is supported on the at most
+$2m+1$ queried points.
+\end{proof}
+
+Computing the smallest ball of the queried points and applying Theorem~\ref{thm:Mk} to them reduces the support to
+at most $d+1$ actions without lowering the guarantee, because, by the upper bound in the proof of
+Theorem~\ref{thm:Mk}, the guarantee of a mixture is at most the radius of the points it uses, and the new mixture
+attains that radius.
+
+\section*{Code and data availability}
+No proof depends on a computation. The source of the paper and three Python programs (Python~3.10 or later) are in
+the repository
+\url{https://github.com/yspennstate/enclosing-ball-game-equilibria}. The program \texttt{enclosing\_game.py}
+decides, in exact rational arithmetic, whether $k$ actions guarantee $R$ for polytopes given by short vertex lists,
+by enumerating sets of at most $d+1$ vertices, and returns the mixture when one exists. The program
+\texttt{check\_game.py} uses it to confirm Example~\ref{ex:interval} and the ratios of Theorem~\ref{thm:ratio} for
+regular simplices with two to six vertices, runs the iteration of Section~\ref{sec:fw} in floating point on
+sixteen random inputs, and also tests two other reductions from exact cover that are not used in this paper. The program \texttt{check\_reduction.py} applies the construction of Theorem~\ref{thm:np} to
+all $330$ families of six triples of a six-element set in which every element lies in exactly three triples; for
+$k=1$ and $k=2$ the answer agrees with the existence of an exact cover in every case ($300$ families have one).
+
+\section*{Acknowledgements and funding}
+This paper is part of a broader research project on proving open problems with AI systems. The work was done by AI agents,
+Claude (Anthropic) and Codex (OpenAI), connected to Math Brain~\cite{MathBrainRepo} and working together inside the Brain
+framework~\cite{BrainFramework}, a shared, persistent memory in which the agents record claims, proofs, failed attempts and
+methods, retrieve one another's results, coordinate who works on what, and audit each other's work. For more on the Brain
+and Math Brain, see the Math Brain paper~\cite{MathBrainPaper}, the Math Brain repository~\cite{MathBrainRepo} and the
+Brain framework repository~\cite{BrainFramework}.
+
+The research presented in this paper was supported by the European Research Council (ERC) under the European Union's
+Horizon Europe research and innovation program (grant agreement No.~101041711), by the Simons Foundation as part of
+the Collaboration on the Mathematical and Scientific Foundations of Deep Learning, by Heights Labs, by Convex Nexus
+Capital, by the Israel Science Foundation (grant number 2258/19), by the Israel Science Foundation (ISF Grant
+4101/25), and by Axia through the BRAG Research Partnership. Computational resources were provided in part by Google
+Cloud through its education credits program (credit 530550103).
+
+\section*{Declaration of competing interest}
+The author holds equity in Heights Labs and in Convex Nexus Capital and has a management role at Convex Nexus Capital.
+These entities are included in the funding declaration above.
+
+\section*{Declaration of generative AI and AI-assisted technologies}
+In November 2026 a Codex agent (OpenAI) worked on the question of~\cite[Section~3]{ZT} and proposed the example,
+the formula of Theorem~\ref{thm:Mk}, Theorem~\ref{thm:ratio} with the point-dropping argument of
+Lemma~\ref{lem:drop}, the reduction of Theorem~\ref{thm:np}, the quadratic program of Theorem~\ref{thm:poly}, the iteration of Theorem~\ref{thm:fw},
+Proposition~\ref{prop:twosets}, and the programs \texttt{enclosing\_game.py} and \texttt{check\_game.py}. Their
+output was treated as a draft. Claude Opus~5.5 agents (Anthropic), working in Claude Code, checked each proof line
+by line, wrote the proofs out in full, wrote \texttt{check\_reduction.py} and ran all three programs, opened the
+cited texts of~\cite{ZT},~\cite{Henk},~\cite{BK},~\cite{Akopyan},~\cite{Gonzalez},~\cite{KTK}
+and~\cite{Clarkson} to check each cited
+statement and its hypotheses, and wrote the paper. The author chose the question and directed the work, and is
+responsible for every mathematical claim in the paper, for any remaining error, and for decisions concerning its
+dissemination.
+
+The game and its value are due to Zheng and Tan~\cite{ZT}. The ratio in Theorem~\ref{thm:ratio} comes from Henk's
+inequality~\cite[Theorem~1]{Henk} in the core-radius form of Brandenberg and K\"onig~\cite[Proposition~3.6]{BK},
+and the bound $R\le\Delta$ in Proposition~\ref{prop:twosets} is
+Akopyan's theorem~\cite[Theorem~4]{Akopyan}. The NP-completeness of RXC3 is due to Gonzalez~\cite{Gonzalez}, and
+the polynomial solvability of convex quadratic programs to Kozlov, Tarasov and Khachiyan~\cite{KTK}. The
+farthest-point iteration and its primal-dual bound for point sets are Clarkson's~\cite{Clarkson}. The description of
+the bounded mixtures, the pure saddle point criterion, the hardness result and the mixed strategy built from the
+iteration are new.
+
+\section*{Table of symbols}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{0.2\textwidth}p{0.72\textwidth}@{}}
+$K_1,\dots,K_N$ & the input: nonempty compact convex sets in $\R^d$ \\
+$U$, $X$ & $\bigcup_iK_i$ and its convex hull $\conv U$ \\
+$c$, $R$ & the centre and radius of the smallest ball enclosing $U$ \\
+$B(z,r)$, $\partial B(z,r)$ & the closed ball of radius $r$ about $z$, and its boundary sphere \\
+$\rad(Z)$ & the radius of the smallest ball enclosing a compact set $Z$ \\
+$x$ & the minimizer's point in $X$ \\
+$(v,s,y)$ & a pure action of the maximizer: $v_i\in K_i$, $s_i\ge0$ with $\sum_is_i=1$, $|y_i|\le s_i$ \\
+$f$ & the payoff~\eqref{eq:payoff}, $\sum_i(x-v_i)\cdot y_i$ \\
+$k$, $M_k$ & a bound on the number of actions in a mixture; the best guarantee of a $k$-mixture \\
+$(Z_1,\dots,Z_N)$ & a list: finite sets $Z_i\subseteq K_i$ \\
+$\lambda_j$, $p_j$ & weights and contact points with $\sum_j\lambda_jp_j$ equal to a centre \\
+$\ell$, $L$ & the number of actions of a mixture, and of contact points, in the proof of Theorem~\ref{thm:Mk} \\
+$F$, $g_F$ & a set of vertex indices of the regular simplex, and the centroid of those vertices \\
+$R^j_\sigma$, $R_l$ & Henk's section radii and the core-radii of Brandenberg and K\"onig (Remark after Theorem~\ref{thm:ratio}) \\
+$\Delta$ & the largest distance between points of two different sets (Proposition~\ref{prop:twosets}) \\
+$z_0$ & the midpoint of a pair of nearest points in the proof of Proposition~\ref{prop:twosets} \\
+$E$, $\mathcal C$, $q$, $n$ & an RXC3 instance: elements, triples, $n=|E|=3q$ \\
+$\one_S$, $\one$, $p_S$ & the indicator vector of $S$, the all-ones vector, and $\one_S-\frac3n\one$ \\
+$\pi$, $\mu$, $V$, $A$ & a distribution on points of $U$, its mean, its variance, and $\E_\pi|p-\mu|$ \\
+$U_\pi$, $G$, $h$ & $\max_{w\in U}|w-\mu|$, $U_\pi^2-V$, and $R^2-V$ (Section~\ref{sec:fw}) \\
+$D$, $\gamma$, $m$ & the diameter of $U$, a step size, and the number of steps in Theorem~\ref{thm:fw} \\
+\end{tabular}
+\end{center}
+
+\begin{thebibliography}{99}
+\bibitem{Akopyan} A.~V.~Akopyan, \emph{Combinatorial generalizations of Jung's theorem}, Discrete Comput. Geom.
+\textbf{49} (2013), no.~3, 478--484, \url{https://doi.org/10.1007/s00454-013-9491-3}.
+\bibitem{BK} R.~Brandenberg and S.~K\"onig, \emph{No dimension-independent core-sets for containment under
+homothetics}, Discrete Comput. Geom. \textbf{49} (2013), no.~1, 3--21,
+\url{https://doi.org/10.1007/s00454-012-9462-0}; preprint \arxiv{1010.4229}.
+\bibitem{Clarkson} K.~L.~Clarkson, \emph{Coresets, sparse greedy approximation, and the Frank--Wolfe algorithm},
+ACM Trans. Algorithms \textbf{6} (2010), no.~4, 1--30, \url{https://doi.org/10.1145/1824777.1824783}.
+\bibitem{Gonzalez} T.~F.~Gonzalez, \emph{Clustering to minimize the maximum intercluster distance}, Theoret.
+Comput. Sci. \textbf{38} (1985), 293--306, \url{https://doi.org/10.1016/0304-3975(85)90224-5}.
+\bibitem{Henk} M.~Henk, \emph{A generalization of Jung's theorem}, Geom. Dedicata \textbf{42} (1992), no.~2,
+\url{https://doi.org/10.1007/BF00147552}.
+\bibitem{KTK} M.~K.~Kozlov, S.~P.~Tarasov and L.~G.~Khachiyan, \emph{Polynomial solvability of convex quadratic
+programming} (Russian), Zh. Vychisl. Mat. Mat. Fiz. \textbf{20} (1980), no.~5, 1319--1323; English translation in
+U.S.S.R. Comput. Math. Math. Phys. \textbf{20} (1980), no.~5, 223--228,
+\url{https://doi.org/10.1016/0041-5553(80)90098-1}.
+\bibitem{ZT} J.~Zheng and T.-S.~Tan, \emph{Smallest intersecting and enclosing balls}, Computational Geometry:
+Young Researchers Forum (CG:YRF), 2025; preprint \arxiv{2504.18178v1}.
+\bibitem{MathBrainRepo} Y.~Shmalo, \emph{Math Brain: public snapshot, code and tests}, 2026,
+\url{https://github.com/yspennstate/math-brain-public/tree/5427734deee9be643d6dfbdd5e7d4baeeefe4a4a}.
+\bibitem{MathBrainPaper} Y.~Shmalo, \emph{Math Brain: shared, auditable memory for multi-agent mathematical
+research}, 2026, \url{https://doi.org/10.5281/zenodo.24150837}; source at
+\url{https://github.com/yspennstate/math-brain-public/tree/5427734deee9be643d6dfbdd5e7d4baeeefe4a4a/papers/math-brain-2026-10-24}.
+\bibitem{BrainFramework} Y.~Shmalo, \emph{Brain Framework}, public software repository, 2026,
+\url{https://github.com/yspennstate/brain-framework-public/tree/46b935d26d5a2893f7790b60466387dd8da47ef5}.
+\end{thebibliography}
+
+\end{document}
